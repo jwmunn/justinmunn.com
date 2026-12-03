@@ -1,4 +1,5 @@
 ---
+import { sitePath } from '../lib/sitePath';
 import '@fontsource/dm-serif-display/latin-400.css';
 import '../styles/site.css';
 const { title, description, current } = Astro.props;
@@ -12,23 +13,27 @@ const nav = [['Home','/'], ['About','/about/'], ['Resume','/resume/']];
       document.documentElement.dataset.theme = 'dark';
     }
   } catch { /* Storage may be unavailable in private browsing. */ }
-</script><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>{title}</title><meta name="description" content={description}/><link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)}/><link rel="icon" href="/mark.svg"/></head>
-<body><a class="skip" href="#main">Skip to content</a><header><a class="brand" href="/" aria-label="Justin Munn homepage">Justin Munn</a><nav aria-label="Primary">{nav.map(([label,url])=><a href={url} aria-current={current===label?'page':undefined}>{label}</a>)}
-  <button id="theme-switch" type="button" hidden>Dark mode</button>
-</nav></header>
+</script><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>{title}</title><meta name="description" content={description}/><link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)}/><link rel="icon" href={sitePath("/orange-dot.svg")}/></head>
+<body><a class="skip" href="#main">Skip to content</a><header><nav aria-label="Primary">{nav.map(([label,url])=><a href={sitePath(url)} aria-current={current===label?'page':undefined}>{label}</a>)}
+</nav>
+  <label class="theme-picker" hidden>
+    Theme
+    <select name="theme">
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </label>
+</header>
 <main id="main"><slot/></main><script>
-  const button = document.querySelector<HTMLButtonElement>('#theme-switch');
-  if (button) {
+  const picker = document.querySelector<HTMLLabelElement>('.theme-picker');
+  const select = picker?.querySelector('select');
+  if (picker && select) {
     const root = document.documentElement;
-    button.hidden = false;
-    button.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
-    button.addEventListener('click', () => {
-      const dark = root.dataset.theme !== 'dark';
-      root.dataset.theme = dark ? 'dark' : 'light';
-      button.setAttribute('aria-pressed', String(dark));
-      try {
-        localStorage.setItem('site-theme', root.dataset.theme);
-      } catch { /* The selected theme still applies to this page. */ }
+    select.value = root.dataset.theme === 'dark' ? 'dark' : 'light';
+    picker.hidden = false;
+    select.addEventListener('change', () => {
+      root.dataset.theme = select.value;
+      try { localStorage.setItem('site-theme', select.value); } catch {}
     });
   }
 </script></body></html>
