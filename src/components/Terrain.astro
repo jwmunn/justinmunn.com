@@ -1,0 +1,73 @@
+---
+import waves from '../lib/waves.json';
+---
+<div class="map-art" aria-hidden="true">
+  <svg viewBox="-42 -53 1250 590" preserveAspectRatio="none" fill="none" stroke-linejoin="round">
+    {waves.map(points => <polygon points={points} vector-effect="non-scaling-stroke" stroke-width=".8"/>)}
+  </svg>
+</div>
+<style>
+  .map-art { position: fixed; z-index: 0; inset: 0; overflow: hidden; pointer-events: none; }
+  svg { width: 100%; height: 100%; fill: var(--paper); stroke: var(--terrain); opacity: .66; mask-image: linear-gradient(100deg,#0006, #000a 45%,black 75%); }
+  @media(max-width:660px) { svg { opacity:.6; } }
+</style>
+<script>
+  const svg = document.querySelector<SVGSVGElement>('.map-art svg');
+  const surface = document.documentElement;
+  if (svg) {
+    const motion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    // Record original coordinates once. Only vertices touched by a stroke need resetting.
+    type Vertex = { point: DOMPoint; x: number; y: number };
+    let vertices: Vertex[] | undefined;
+    const displaced = new Set<Vertex>();
+    let last: DOMPoint | undefined;
+    let frame = 0;
+    let dx = 0, dy = 0;
+    function restore() {
+      for (const v of displaced) { v.point.x = v.x; v.point.y = v.y; }
+      displaced.clear();
+    }
+    function reset() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      last = undefined;
+      dx = dy = 0;
+      restore();
+    }
+    surface.addEventListener('pointermove', event => {
+      if (!motion.matches || event.pointerType === 'touch') return;
+      const here = new DOMPoint(event.clientX, event.clientY);
+      if (last) {
+        dx = Math.max(-52, Math.min(52, dx * .9 + here.x - last.x));
+        dy = Math.max(-52, Math.min(52, dy * .9 + here.y - last.y));
+      }
+      last = here;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const matrix = svg.getScreenCTM();
+        if (!matrix || !last) return;
+        const cursor = last.matrixTransform(matrix.inverse());
+        const radius = 112;
+        vertices ??= Array.from(svg.querySelectorAll('polygon')).flatMap(line =>
+          Array.from(line.points, point => ({ point, x: point.x, y: point.y }))
+        );
+        restore();
+        for (const v of vertices) {
+          const offsetX = (v.x - cursor.x) * matrix.a;
+          const offsetY = (v.y - cursor.y) * matrix.d;
+          if (Math.abs(offsetX) >= radius || Math.abs(offsetY) >= radius) continue;
+          const distance = Math.hypot(offsetX, offsetY);
+          if (distance >= radius) continue;
+          const weight = (1 - (distance/radius) ** 2) ** 2;
+          v.point.x = v.x + dx * weight / matrix.a;
+          v.point.y = v.y + dy * weight / matrix.d;
+          displaced.add(v);
+        }
+      });
+    });
+    surface.addEventListener('pointerleave', reset);
+    surface.addEventListener('pointercancel', reset);
+    motion.addEventListener('change', reset);
+  }
+</script>

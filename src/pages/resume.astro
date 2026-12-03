@@ -1,0 +1,48 @@
+---
+import Shell from '../layouts/Shell.astro';
+import { experience } from '../data/experience';
+---
+<Shell title="Resume — Justin Munn" description="Justin Munn’s engineering work across Microsoft Learn, Azure, and front-end development." current="Resume">
+  <section class="page-title">
+    <p class="kicker">Justin Munn · Seattle, WA</p>
+    <h1>Resume<span>.</span></h1>
+    <p>Senior Software Engineer at Microsoft</p>
+    <a href="https://www.linkedin.com/in/jwmunn/">LinkedIn</a> · <a href="https://github.com/jwmunn">GitHub</a>
+  </section>
+  <div class="resume-grid">
+    <aside><nav aria-label="Resume sections">
+      <a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#education">Education</a>
+    </nav></aside>
+    <div>
+      <section id="experience"><h2>Experience</h2>
+        <ol class="timeline">{experience.map(role => <li>
+          <p class="kicker">{role.dates}</p>
+          <h3>{role.team}</h3><strong>{role.title}</strong>
+          <p>{role.highlight}</p>
+          <details><summary>Contributions</summary><ul>{role.contributions.map(item => <li>{item}</li>)}</ul></details>
+        </li>)}</ol>
+      </section>
+      <section id="skills"><h2>Technical skills</h2>
+        <p><strong>Languages</strong><br/>TypeScript, JavaScript, C#, HTML, CSS/Sass, Ruby, PowerShell</p>
+        <p><strong>Product engineering</strong><br/>React, Web Components, Node.js, .NET, API integration, accessibility, design systems</p>
+        <p><strong>Quality and delivery</strong><br/>Jasmine, Playwright visual testing, unit and integration testing, Git, GitHub, Azure DevOps, GitHub Copilot, Figma</p>
+      </section>
+      <section id="education"><h2>Education</h2>
+        <p><strong>The Firehose Project</strong><br/>Full-stack developer apprenticeship · Dec 2016 – Jun 2017</p>
+        <p><strong>University of North Carolina Wilmington</strong><br/>B.A., Communication Studies · May 2010<br/>Digital Multimedia focus, Digital Art minor</p>
+      </section>
+    </div>
+  </div>
+</Shell>
+<style>
+  .timeline { list-style: none; margin: 2rem 0 0; padding: 0; }
+  .timeline > li { position: relative; padding: 0 0 2.75rem 2rem; }
+  .timeline > li::before { content: ''; position: absolute; top: .35rem; left: 0; width: .62rem; height: .62rem; border-radius: 50%; background: var(--accent); }
+  .timeline > li:not(:last-child)::after { content: ''; position: absolute; left: .28rem; top: 1.35rem; bottom: .06rem; width: 1px; background: var(--line); }
+  .timeline > li:last-child { padding-bottom: 0; }
+  .timeline .kicker { font-size: .75rem; margin: 0; }
+  h3 { font: clamp(1.5rem, 3vw, 2rem)/1.2 var(--serif); margin: .45rem 0; }
+  summary { cursor: pointer; width: fit-content; color: var(--ink); }
+  summary::marker { color: var(--accent); }
+  details li { margin-block: .6rem; }
+</style>

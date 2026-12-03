@@ -1,0 +1,14 @@
+{
+  "name": "justinmunn-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^5.16.6",
+    "@fontsource/dm-serif-display": "^5.2.0"
+  }
+}

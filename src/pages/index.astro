@@ -1,0 +1,30 @@
+---
+import Terrain from '../components/Terrain.astro';
+import Shell from '../layouts/Shell.astro';
+---
+<Shell title="Justin Munn — Software engineer in Seattle" description="Meet Justin Munn, a Seattle-based software engineer at Microsoft with a focus on front-end development and user experience." current="Home">
+<Terrain />
+<section class="hero"><div class="hero-inner"><p class="kicker"><i></i> Seattle, WA</p><h1>Justin<br/>Munn<span>.</span></h1><div class="intro"><p>I’m a software engineer at Microsoft. I build interfaces that make complex tools feel simple and look beautiful.</p><a class="button" href="/resume/">Explore my resume <span aria-hidden="true">↗</span></a></div></div></section>
+</Shell>
+
+<style>
+  :global(body:has(.map-art) header) { position: relative; z-index: 1; }
+  :global(body:has(.map-art) header)::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(-1 * var(--gutter)) -3.5rem;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--paper) 0 52%, transparent);
+  }
+
+  .hero { z-index: 1; }
+  .intro { max-width: 35rem; }
+  .intro p {
+    font-size: clamp(1.55rem, 2.8vw, 2.75rem);
+    line-height: 1.18;
+    letter-spacing: -.035em;
+    text-wrap: pretty;
+    margin: 0 0 1.5rem;
+  }
+</style>
