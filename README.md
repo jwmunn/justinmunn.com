@@ -2,7 +2,7 @@
 
 ## Development
 
-Use Node 22.12 or newer. Run `npm install`, then `npm run dev`. Commit the generated package-lock.json after the first successful install. The development-only /design-system/ page uses the shared styles and role component. Run `npm run build` to generate dist/ and `npm run preview` to inspect the site.
+Use Node 22.12 or newer. Run `npm install`, then `npm run dev`. Commit the generated package-lock.json after the first successful install. The public /design-system/ page uses the shared styles and role component. Run `npm run build` to generate dist/ and `npm run preview` to inspect the site.
 
 ## Azure Static Web Apps
 

@@ -2,11 +2,8 @@
 import { sitePath } from '../lib/sitePath';
 import Shell from '../layouts/Shell.astro';
 import Role from '../components/Role.astro';
-export function getStaticPaths() {
-  return import.meta.env.DEV ? [{ params: { specimen: 'design-system' } }] : [];
-}
 ---
-<Shell title="Design system — Justin Munn" description="Development component specimens." current="">
+<Shell title="Design system — Justin Munn" description="Typography, navigation, and components used on this site." current="">
 <section class="page-title"><p class="kicker">Design system</p><h1>Type<span>.</span></h1><p>DM Serif Display and system sans-serif</p></section>
 <section class="below"><h2>Navigation</h2><div><a class="button" href={sitePath("/resume/")}>Explore my resume ↗</a><p><a class="text-link" href={sitePath("/about/")}>More about me →</a></p></div></section>
 <section class="below"><h2>Resume entry</h2><Role title="Role title" summary="Team · Dates"><p>Expanded contribution and impact.</p></Role></section></Shell>
