@@ -294,7 +294,11 @@ export function enableTerrainMotion(art: HTMLElement) {
     schedulePaint();
   }
 
+  let cacheFrame = 0;
+
   function cacheArtwork() {
+    cancelAnimationFrame(cacheFrame);
+    cacheFrame = 0;
     pointerId = undefined;
     clearTrail();
     field = undefined;
@@ -328,7 +332,16 @@ export function enableTerrainMotion(art: HTMLElement) {
   window.addEventListener('blur', stop);
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
   new ResizeObserver(cacheArtwork).observe(art);
-  new MutationObserver(cacheArtwork).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(() => {
+    stop();
+    field = undefined;
+    canvas.hidden = true;
+    cancelAnimationFrame(cacheFrame);
+    // Paint the newly themed SVG before rasterizing and uploading its texture.
+    cacheFrame = requestAnimationFrame(() => {
+      cacheFrame = requestAnimationFrame(cacheArtwork);
+    });
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   motion.addEventListener('change', cacheArtwork);
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();

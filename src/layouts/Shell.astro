@@ -18,24 +18,53 @@ const nav = [['Home','/'], ['About','/about/'], ['Resume','/resume/']];
 </script><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>{title}</title><meta name="description" content={description}/><link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)}/><link rel="icon" href={sitePath("/orange-dot.svg")}/></head>
 <body><a class="skip" href="#main">Skip to content</a><header><nav aria-label="Primary">{nav.map(([label,url])=><a href={sitePath(url)} aria-current={current===label?'page':undefined}>{label}</a>)}
 </nav>
-  <label class="theme-picker" hidden>
-    Theme
-    <select name="theme">
-      <option value="light">Light</option>
-      <option value="dark">Dark</option>
-    </select>
-  </label>
+  <details class="theme-picker" hidden>
+    <summary><span aria-hidden="true">☼</span> Theme <span class="chevron chevron-down" aria-hidden="true"></span></summary>
+    <div class="theme-options" role="group" aria-label="Color theme">
+      <button type="button" value="light"><span aria-hidden="true">☼</span> Light</button>
+      <button type="button" value="dark"><span aria-hidden="true">☾</span> Dark</button>
+    </div>
+  </details>
 </header>
 <main id="main"><slot/></main><script>
-  const picker = document.querySelector<HTMLLabelElement>('.theme-picker');
-  const select = picker?.querySelector('select');
-  if (picker && select) {
+  const picker = document.querySelector<HTMLDetailsElement>('.theme-picker');
+  const trigger = picker?.querySelector('summary');
+  if (picker && trigger) {
     const root = document.documentElement;
-    select.value = root.dataset.theme === 'dark' ? 'dark' : 'light';
+    const options = picker.querySelectorAll<HTMLButtonElement>('button');
+
+    function updateSelection(theme: string) {
+      for (const option of options) {
+        option.setAttribute('aria-pressed', String(option.value === theme));
+      }
+      trigger!.title = `Current theme: ${theme === 'dark' ? 'Dark' : 'Light'}`;
+    }
+
+    updateSelection(root.dataset.theme ?? 'light');
     picker.hidden = false;
-    select.addEventListener('change', () => {
-      root.dataset.theme = select.value;
-      try { localStorage.setItem('site-theme', select.value); } catch {}
+
+    for (const option of options) {
+      option.addEventListener('click', () => {
+        root.dataset.theme = option.value;
+        updateSelection(option.value);
+        try { localStorage.setItem('site-theme', option.value); } catch {}
+        picker.open = false;
+        trigger.focus();
+      });
+    }
+
+    picker.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && picker.open) {
+        event.preventDefault();
+        picker.open = false;
+        trigger.focus();
+      }
+    });
+    picker.addEventListener('focusout', event => {
+      if (event.relatedTarget instanceof Node && !picker.contains(event.relatedTarget)) picker.open = false;
+    });
+    document.addEventListener('click', event => {
+      if (!picker.contains(event.target as Node)) picker.open = false;
     });
   }
 </script></body></html>

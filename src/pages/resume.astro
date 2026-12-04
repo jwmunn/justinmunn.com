@@ -4,7 +4,6 @@ import { experience } from '../data/experience';
 ---
 <Shell title="Resume — Justin Munn" description="Justin Munn’s engineering work across Microsoft Learn, Azure, and front-end development." current="Resume">
   <section class="page-title">
-    <p class="kicker">Justin Munn · Seattle, WA</p>
     <h1>Resume<span>.</span></h1>
     <p>Senior Software Engineer at Microsoft</p>
     <a href="https://www.linkedin.com/in/jwmunn/">LinkedIn</a> · <a href="https://github.com/jwmunn">GitHub</a>
@@ -16,7 +15,7 @@ import { experience } from '../data/experience';
     <div>
       <section id="experience"><h2>Experience</h2>
         <ol class="timeline">{experience.map(role => <li>
-          <p class="kicker">{role.dates}</p>
+          <p class="timeline-date">{role.dates}</p>
           <h3>{role.team}</h3>
           {role.roles.length === 1 ? <strong>{role.roles[0].title}</strong> : (
             <ol class="team-roles">
@@ -48,7 +47,7 @@ import { experience } from '../data/experience';
   .timeline > li::before { content: ''; position: absolute; top: .35rem; left: 0; width: .62rem; height: .62rem; border-radius: 50%; background: var(--accent); }
   .timeline > li:not(:last-child)::after { content: ''; position: absolute; left: .28rem; top: 1.35rem; bottom: .06rem; width: 1px; background: var(--line); }
   .timeline > li:last-child { padding-bottom: 0; }
-  .timeline .kicker { font-size: .75rem; margin: 0; }
+  .timeline .timeline-date { font-size: .875rem; margin: 0; }
   h3 { font: clamp(1.5rem, 3vw, 2rem)/1.2 var(--serif); margin: .45rem 0; }
   .team-roles { list-style: none; padding: 0 0 0 1rem; margin: .8rem 0; border-inline-start: 1px solid var(--line); }
   .team-roles li + li { margin-top: .55rem; }
