@@ -1,106 +1,222 @@
 ---
-import artwork from '../assets/terrain.svg?url';
+// Skyline landmarks traced in the coordinate system of the supplied photograph.
+const skyline = [
+  [0,634],[45,632],[73,645],[89,633],[124,626],[148,606],[163,610],[193,595],
+  [206,580],[218,586],[229,582],[239,590],[259,570],[274,567],[291,561],
+  [319,564],[341,574],[370,570],[393,577],[411,568],[438,565],[458,582],
+  [490,581],[526,596],[550,591],[570,581],[593,597],[623,602],[652,617],
+  [676,597],[693,595],[725,602],[739,611],[769,601],[789,607],[818,597],
+  [839,585],[848,589],[858,603],[899,600],[922,594],[939,580],[946,586],
+  [963,577],[974,581],[979,568],[988,576],[1004,558],[1028,577],[1051,568],
+  [1075,566],[1092,560],[1101,549],[1129,543],[1146,533],[1162,532],
+  [1175,524],[1183,528],[1197,523],[1214,522],[1231,511],[1250,496],
+  [1265,487],[1278,475],[1286,482],[1290,492],[1298,496],[1303,507],
+  [1312,520],[1319,516],[1325,521],[1337,509],[1355,515],[1359,527],
+  [1370,520],[1383,524],[1398,514],[1409,527],[1419,518],[1424,524],
+  [1441,505],[1472,501],[1476,514],[1486,507],[1503,509],[1522,522],
+  [1533,516],[1552,522],[1565,515],[1574,518],[1596,506],[1611,517],
+  [1623,520],[1635,527],[1653,529],[1673,534],[1684,546],[1706,542],
+  [1722,551],[1735,545],[1743,552],[1758,545],[1782,550],[1795,558],
+  [1809,556],[1834,574],[1855,581],[1869,575],[1891,585],[1914,580],
+  [1931,570],[1957,579],[1981,571],[2007,576],[2048,569]
+];
+// Each range has its own skyline. Paper-filled faces occlude the range behind.
+const forbidden = skyline.map(([x, y]) => [x / 2, 24 + (y - 475) * .58]);
+const middle = [[0,292],[64,265],[105,228],[142,216],[205,116],[228,119],[281,181],[326,207],[388,242],[443,251],[492,269],[548,252],[596,236],[642,185],[667,194],[711,227],[760,205],[829,145],[858,159],[916,213],[969,216],[1024,240]];
+const front = [[0,396],[56,366],[101,385],[157,369],[207,336],[241,352],[286,324],[336,263],[362,276],[413,338],[459,376],[513,385],[564,349],[599,355],[651,315],[685,329],[720,304],[773,313],[837,347],[895,332],[950,274],[982,281],[1024,318]];
+
+type Spur = readonly [center: number, leftWidth: number, rightWidth: number, relief: number, drift: number, depth: number];
+
+// A spur emerges from one face, bends downhill, then sinks into the next basin.
+function surfaceFold(x: number, depth: number, spurs: Spur[]) {
+  let elevation = 0;
+  for (const [center, left, right, relief, drift, strongestAt] of spurs) {
+    const offset = x - center - drift * depth;
+    const width = offset < 0 ? left : right;
+    const face = Math.max(0, 1 - Math.abs(offset) / width);
+    const envelope = Math.exp(-((depth - strongestAt) ** 2) / .045);
+    elevation += relief * face ** 1.65 * envelope;
+  }
+  return elevation;
+}
+
+function mountain(crest: number[][], count: number, drop: number, spurs: Spur[]) {
+  const samples = crest.slice(0, -1).flatMap(([x, y], index) => {
+    const [nextX, nextY] = crest[index + 1];
+    const steps = Math.ceil((nextX - x) / 7);
+    return Array.from({ length: steps }, (_, i) => {
+      const t = i / steps;
+      return [x + (nextX - x) * t, y + (nextY - y) * t];
+    });
+  });
+  samples.push(crest[crest.length - 1]);
+  const base = Math.max(...crest.map(point => point[1]));
+  return Array.from({ length: count }, (_, row) => {
+    const depth = row / (count - 1);
+    const points = samples.map(([x, y]) => {
+      // The skyline dissolves into a broad apron while new ridges rise in front.
+      const shoulder = (base - y) * Math.exp(-3.8 * depth);
+      const sweep = Math.sin(x / 94 + 4 * depth) * 13 + Math.sin(x / 41 - 5 * depth) * 5;
+      const folds = surfaceFold(x, depth, spurs);
+      const height = base - shoulder + drop * depth + (sweep - folds) * (1 - Math.exp(-14 * depth));
+      return Math.round(x) + ',' + Math.round(height);
+    });
+    return [...points, '1030,1000', '-6,1000'].join(' ');
+  });
+}
+
+const ranges = [
+  mountain(forbidden, 33, 205, [
+    [225, 130, 68, 75, -95, .3], [660, 82, 175, 105, -145, .27],
+    [795, 115, 75, 65, 75, .45], [350, 65, 145, 52, 90, .7]
+  ]),
+  mountain(middle, 38, 180, [
+    [220, 90, 170, 130, -135, .24], [408, 125, 56, 80, 70, .44],
+    [627, 62, 150, 115, -100, .38], [820, 145, 68, 100, 118, .23],
+    [105, 54, 120, 64, 75, .64], [750, 100, 65, 78, -100, .77]
+  ]),
+  mountain(front, 45, 333, [
+    [95, 120, 54, 76, 85, .28], [340, 87, 162, 125, -130, .31],
+    [530, 130, 58, 90, 95, .48], [710, 72, 150, 117, -90, .26],
+    [940, 85, 100, 100, -75, .53], [290, 160, 80, 93, 180, .73],
+    [660, 65, 148, 112, 125, .82], [10, 100, 132, 80, -38, .74]
+  ])
+];
 ---
 <div class="map-art" aria-hidden="true">
-  <svg viewBox="-42 -53 1250 590" preserveAspectRatio="none" fill="none" stroke-linejoin="round">
-    <defs>
-      <radialGradient id="pull">
-        <stop class="pull-center" stop-color="rgb(128,128,128)" />
-        <stop offset="1" stop-color="rgb(128,128,128)" />
-      </radialGradient>
-      <filter id="warp" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-        <feImage href="#pull-map" result="field" preserveAspectRatio="none" />
-        <feDisplacementMap in="SourceGraphic" in2="field" scale="0" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-      <svg id="pull-map" viewBox="0 0 100 100" preserveAspectRatio="none"><rect width="100" height="100" fill="url(#pull)" /></svg>
-    </defs>
-    <use href={artwork + '#ridges'} />
-    <g class="warp-patch" style="display:none" filter="url(#warp)">
-      <rect x="-42" y="-53" width="1250" height="590" stroke="none" />
-      <use href={artwork + '#ridges'} />
-    </g>
+  <svg viewBox="0 0 1024 640" preserveAspectRatio="none" fill="var(--paper)" stroke-linejoin="round">
+    {ranges.map(range => <g>{range.map(points => <polyline points={points} vector-effect="non-scaling-stroke" />)}</g>)}
   </svg>
+  <canvas hidden></canvas>
 </div>
 <style>
-  .map-art { opacity: 0.6; position: fixed; z-index: 0; inset: 0; overflow: hidden; pointer-events: none; }
-  svg { width: 100%; height: 100%; fill: var(--paper); stroke: var(--terrain); mask-image: linear-gradient(100deg,#0006, #000a 45%,black 75%); }
+  .map-art { position: fixed; inset: 88px 0 0; overflow: hidden; opacity: .6; pointer-events: none; }
+  svg { display: block; width: 100%; height: 100%; stroke: var(--terrain); stroke-width: .85; }
+  canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
+  polyline:nth-child(5n + 1) { stroke-width: 1.2; }
+  polyline:first-child { stroke-width: 1.65; }
   @media (max-width: 660px) {
-    .map-art {
-      height: 100dvh;
-      display: grid;
-      place-items: center;
-      grid-template-columns: minmax(0, 1fr);
-      mask-image: linear-gradient(100deg, #0006, #000a 45%, black 75%);
-    }
-    svg {
-      /* Fit the full height, then crop the wide viewBox equally on both sides. */
-      height: 100%;
-      width: auto;
-      aspect-ratio: 1250 / 590;
-      min-width: 100%;
-      max-width: none;
-      mask-image: none;
-    }
+    .map-art { top: 72px; }
+    svg { width: max(100%, calc((100dvh - 72px) * 1.6)); position: relative; left: 62%; transform: translateX(-62%); }
   }
 </style>
 <script>
-  const map = document.querySelector<SVGSVGElement>('.map-art > svg');
-  if (map) {
-    const patch = map.querySelector<SVGGElement>('.warp-patch')!;
-    const filter = map.querySelector('filter')!;
-    const center = map.querySelector('.pull-center')!;
-    const displacement = map.querySelector('feDisplacementMap')!;
-    const motion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
-    let frame = 0;
-    let x = 0, y = 0, previousX = 0, previousY = 0;
-    let pullX = 0, pullY = 0;
+  const art = document.querySelector<HTMLElement>('.map-art')!;
+  const svg = art.querySelector('svg')!;
+  const canvas = art.querySelector('canvas')!;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    const radius = 120;
+    const size = 2 * (radius + 2);
+    const limit = (value: number) => Math.max(-44, Math.min(44, value));
+    const rows = Array.from(svg.querySelectorAll('polyline'), line => {
+      // The final two points close the paper-filled face below the ridge.
+      const points = Array.from(line.points).slice(0, -2).map(p => ({ x: p.x, y: p.y }));
+      return { points, width: Number.parseFloat(getComputedStyle(line).strokeWidth) };
+    });
+    let frame = 0, previousTime = 0;
+    let x = 0, y = 0, lastX = 0, lastY = 0, pullX = 0, pullY = 0;
     let tracking = false;
+    let paper = '', ink = '';
 
     function reset() {
       cancelAnimationFrame(frame);
       frame = 0;
       tracking = false;
       pullX = pullY = 0;
-      patch.style.display = 'none';
+      canvas.hidden = true;
     }
 
-    function paint() {
+    function paint(time: number) {
       frame = 0;
-      const matrix = map!.getScreenCTM();
-      if (!matrix || !matrix.a || !matrix.d) return;
-      pullX = Math.max(-40, Math.min(40, pullX * .74 + x - previousX));
-      pullY = Math.max(-40, Math.min(40, pullY * .74 + y - previousY));
-      previousX = x;
-      previousY = y;
-      if (Math.abs(pullX) + Math.abs(pullY) < .4) {
-        patch.style.display = 'none';
+      const decay = Math.exp(-Math.max(0, time - previousTime) / 60);
+      previousTime = time;
+      pullX = limit(pullX * decay + x - lastX);
+      pullY = limit(pullY * decay + y - lastY);
+      lastX = x;
+      lastY = y;
+      if (Math.abs(pullX) + Math.abs(pullY) < .35) {
+        canvas.hidden = true;
         return;
       }
-      const radius = 112;
-      const scale = 90 / Math.min(matrix.a, matrix.d);
-      filter.setAttribute('x', String((x - matrix.e - radius) / matrix.a));
-      filter.setAttribute('y', String((y - matrix.f - radius) / matrix.d));
-      filter.setAttribute('width', String(2 * radius / matrix.a));
-      filter.setAttribute('height', String(2 * radius / matrix.d));
-      displacement.setAttribute('scale', String(scale));
-      const red = Math.round(127.5 - 255 * pullX / (matrix.a * scale));
-      const green = Math.round(127.5 - 255 * pullY / (matrix.d * scale));
-      center.setAttribute('stop-color', 'rgb(' + red + ',' + green + ',128)');
-      patch.style.display = '';
+
+      const bounds = svg.getBoundingClientRect();
+      const sx = bounds.width / 1024, sy = bounds.height / 640;
+      if (!sx || !sy) return reset();
+      const left = Math.round(x - size / 2), top = Math.round(y - size / 2);
+      const parent = art.getBoundingClientRect();
+      canvas.style.transform = `translate(${left - parent.left}px, ${top - parent.top}px)`;
+      const scale = canvas.width / size;
+      ctx!.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx!.fillStyle = paper;
+      ctx!.fillRect(0, 0, size, size);
+      ctx!.strokeStyle = ink;
+      ctx!.lineJoin = 'round';
+      // Only rasterize the slice under the pointer. The original SVG stays at rest.
+      const start = (left - bounds.left) / sx, end = start + size / sx;
+      for (const { points, width } of rows) {
+        let lo = 0, hi = points.length - 1;
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1;
+          if (points[mid].x < start) lo = mid + 1;
+          else hi = mid;
+        }
+        const first = Math.max(0, lo - 1);
+        const crest = new Path2D();
+        let firstX = 0, finalX = 0;
+        for (let i = first; i < points.length; i++) {
+          const p = points[i];
+          const px = bounds.left + p.x * sx, py = bounds.top + p.y * sy;
+          const ox = (px - x) / radius, oy = (py - y) / radius;
+          const weight = Math.max(0, 1 - ox * ox - oy * oy) ** 2;
+          finalX = px - left + pullX * weight;
+          const warpedY = py - top + (pullY - Math.abs(pullX) * .65) * weight;
+          if (i === first) {
+            firstX = finalX;
+            crest.moveTo(finalX, warpedY);
+          } else crest.lineTo(finalX, warpedY);
+          if (p.x > end) break;
+        }
+        // Cover older ranges before stroking the visible crest.
+        const face = new Path2D(crest);
+        // Fill implicitly closes an open subpath. Close below the viewport slice.
+        face.lineTo(finalX, Math.max(size, bounds.bottom - top) + 2);
+        face.lineTo(firstX, Math.max(size, bounds.bottom - top) + 2);
+        ctx!.fill(face);
+        ctx!.lineWidth = width;
+        ctx!.stroke(crest);
+      }
+      canvas.hidden = false;
       frame = requestAnimationFrame(paint);
     }
 
-    document.documentElement.addEventListener('pointermove', event => {
-      if (!motion.matches || event.pointerType === 'touch') return;
-      if (event.target instanceof Element && event.target.closest('header')) { reset(); return; }
+    document.addEventListener('pointermove', event => {
+      if (!motion.matches || event.pointerType === 'touch' || event.target instanceof Element && event.target.closest('header')) {
+        reset();
+        return;
+      }
       x = event.clientX;
       y = event.clientY;
-      if (!tracking) { previousX = x; previousY = y; tracking = true; }
+      if (!tracking || canvas.hidden) {
+        const style = getComputedStyle(svg);
+        paper = style.fill;
+        ink = style.stroke;
+      }
+      if (!tracking) {
+        lastX = x - event.movementX;
+        lastY = y - event.movementY;
+        previousTime = performance.now();
+        const pixels = Math.round(size * Math.min(devicePixelRatio, 2));
+        canvas.width = canvas.height = pixels;
+        canvas.style.width = canvas.style.height = size + 'px';
+        tracking = true;
+      }
       if (!frame) frame = requestAnimationFrame(paint);
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', reset);
-    window.addEventListener('blur', reset);
     window.addEventListener('pointercancel', reset);
+    window.addEventListener('blur', reset);
     motion.addEventListener('change', reset);
   }
 </script>
