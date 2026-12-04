@@ -1,12 +1,14 @@
 ---
 import { sitePath } from '../lib/sitePath';
-import '@fontsource/dm-serif-display/latin-400.css';
+import displayFont from '@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2?url';
 import '../styles/site.css';
 const { title, description, current } = Astro.props;
 const nav = [['Home','/'], ['About','/about/'], ['Resume','/resume/']];
 ---
 <!doctype html>
 <html lang="en"><head>
+<link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin="anonymous" />
+<style is:inline set:html={`@font-face{font-family:'DM Serif Display';font-style:normal;font-weight:400;font-display:optional;src:url('${displayFont}') format('woff2')}`} />
 <script is:inline>
   try {
     if (localStorage.getItem('site-theme') === 'dark') {
