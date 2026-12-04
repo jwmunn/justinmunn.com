@@ -14,7 +14,7 @@ import { experience } from '../data/experience';
     </nav></aside>
     <div>
       <section id="experience"><h2>Experience</h2>
-        <ol class="timeline">{experience.map(role => <li>
+        <ol class="timeline">{experience.map((role, index) => <li>
           <p class="timeline-date">{role.dates}</p>
           <h3>{role.team}</h3>
           {role.roles.length === 1 ? <strong>{role.roles[0].title}</strong> : (
@@ -26,7 +26,7 @@ import { experience } from '../data/experience';
             </ol>
           )}
           <p>{role.highlight}</p>
-          <details><summary>Contributions</summary><ul>{role.contributions.map(item => <li>{item}</li>)}</ul></details>
+          <details open={index === 0}><summary>Details</summary><ul>{role.contributions.map(item => <li>{item}</li>)}</ul></details>
         </li>)}</ol>
       </section>
       <section id="skills"><h2>Technical skills</h2>
@@ -41,7 +41,51 @@ import { experience } from '../data/experience';
     </div>
   </div>
 </Shell>
+<script>
+  let scrollSpy: AbortController | undefined;
+
+  document.addEventListener('astro:page-load', () => {
+    const nav = document.querySelector('.resume-grid aside nav');
+    if (!nav) return;
+
+    scrollSpy = new AbortController();
+    const { signal } = scrollSpy;
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
+    const sections = links.map(link => document.getElementById(link.hash.slice(1))!);
+    let frame = 0;
+
+    function updateActiveSection() {
+      frame = 0;
+      const readingLine = window.innerHeight * .3;
+      let current = 0;
+      for (const [index, section] of sections.entries()) {
+        if (section.getBoundingClientRect().top <= readingLine) current = index;
+      }
+
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      if (maxScroll > 0 && window.scrollY >= maxScroll - 1) current = sections.length - 1;
+
+      for (const [index, link] of links.entries()) {
+        if (index === current) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    }
+
+    function scheduleUpdate() {
+      if (!frame) frame = requestAnimationFrame(updateActiveSection);
+    }
+
+    window.addEventListener('scroll', scheduleUpdate, { passive: true, signal });
+    window.addEventListener('resize', scheduleUpdate, { signal });
+    document.addEventListener('toggle', scheduleUpdate, { capture: true, signal });
+    signal.addEventListener('abort', () => cancelAnimationFrame(frame), { once: true });
+    updateActiveSection();
+  });
+
+  document.addEventListener('astro:before-swap', () => scrollSpy?.abort());
+</script>
 <style>
+  .resume-grid aside nav a[aria-current="location"] { text-decoration: underline; }
   .timeline { list-style: none; margin: 2rem 0 0; padding: 0; }
   .timeline > li { position: relative; padding: 0 0 2.75rem 2rem; }
   .timeline > li::before { content: ''; position: absolute; top: .35rem; left: 0; width: .62rem; height: .62rem; border-radius: 50%; background: var(--accent); }
