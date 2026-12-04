@@ -1,6 +1,6 @@
 export interface Experience {
   team: string;
-  title: string;
+  roles: { title: string; dates?: string }[];
   dates: string;
   highlight: string;
   contributions: string[];
@@ -9,7 +9,7 @@ export interface Experience {
 export const experience: Experience[] = [
   {
     "team": "Microsoft · Azure Virtual Machine Scale Sets",
-    "title": "Senior Software Engineer",
+    "roles": [{ title: "Senior Software Engineer" }],
     "dates": "Aug 2026 – Present",
     "highlight": "Build service changes and automated API validation for Azure VM Scale Sets.",
     "contributions": [
@@ -19,7 +19,10 @@ export const experience: Experience[] = [
   },
   {
     "team": "Microsoft · Microsoft Learn",
-    "title": "Senior Software Engineer / Software Development Engineer II",
+    "roles": [
+      { title: "Senior Software Engineer", dates: "Mar 2025 - Aug 2026" },
+      { title: "Software Development Engineer II", dates: "Nov 2021 - Mar 2025" }
+    ],
     "dates": "Nov 2021 – Aug 2026",
     "highlight": "Led front-end implementation and UX architecture for AI-generated learning plans, launched at Microsoft Ignite 2024.",
     "contributions": [
@@ -31,7 +34,10 @@ export const experience: Experience[] = [
   },
   {
     "team": "Microsoft · Email Orchestrator",
-    "title": "Software Development Engineer II / I",
+    "roles": [
+      { title: "Software Development Engineer II", dates: "Sep 2020 - Nov 2021" },
+      { title: "Software Development Engineer I", dates: "Nov 2019 - Sep 2020" }
+    ],
     "dates": "Nov 2019 – Nov 2021",
     "highlight": "Built administration tools with faceted search and right-to-left template previews.",
     "contributions": [
@@ -42,7 +48,7 @@ export const experience: Experience[] = [
   },
   {
     "team": "Rational Interaction · Microsoft contract",
-    "title": "Software Development Engineer",
+    "roles": [{ title: "Software Development Engineer" }],
     "dates": "Apr 2018 – Oct 2019",
     "highlight": "Contributed UI and design-system updates to azure.microsoft.com.",
     "contributions": [
@@ -51,7 +57,7 @@ export const experience: Experience[] = [
   },
   {
     "team": "DonaldDonates.com",
-    "title": "Co-founder / Front-end Developer",
+    "roles": [{ title: "Co-founder / Front-end Developer" }],
     "dates": "2017 – Jan 2021",
     "highlight": "Built a donation platform that served 400 active users and raised over $100,000 for nonprofits.",
     "contributions": [
@@ -60,7 +66,7 @@ export const experience: Experience[] = [
   },
   {
     "team": "The Firehose Project",
-    "title": "Technical Support Mentor",
+    "roles": [{ title: "Technical Support Mentor" }],
     "dates": "Oct 2017 – Apr 2018",
     "highlight": "Helped students debug Ruby on Rails applications.",
     "contributions": [
@@ -69,7 +75,7 @@ export const experience: Experience[] = [
   },
   {
     "team": "Global Value Commerce",
-    "title": "Email Developer / Graphic Designer",
+    "roles": [{ title: "Email Developer / Graphic Designer" }],
     "dates": "Nov 2012 – Apr 2018",
     "highlight": "Led email development and design for GlobalGolf.com and FairwayStyles.com.",
     "contributions": [
