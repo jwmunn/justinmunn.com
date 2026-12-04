@@ -92,7 +92,7 @@ const ranges = [
 <style>
   .map-art { position: fixed; inset: 88px 0 0; overflow: hidden; opacity: .6; pointer-events: none; }
   svg { display: block; width: 100%; height: 100%; stroke: var(--terrain); stroke-width: .85; }
-  canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   polyline:nth-child(5n + 1) { stroke-width: 1.2; }
   polyline:first-child { stroke-width: 1.65; }
   @media (max-width: 660px) {
@@ -101,122 +101,7 @@ const ranges = [
   }
 </style>
 <script>
-  const art = document.querySelector<HTMLElement>('.map-art')!;
-  const svg = art.querySelector('svg')!;
-  const canvas = art.querySelector('canvas')!;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-    const radius = 120;
-    const size = 2 * (radius + 2);
-    const limit = (value: number) => Math.max(-44, Math.min(44, value));
-    const rows = Array.from(svg.querySelectorAll('polyline'), line => {
-      // The final two points close the paper-filled face below the ridge.
-      const points = Array.from(line.points).slice(0, -2).map(p => ({ x: p.x, y: p.y }));
-      return { points, width: Number.parseFloat(getComputedStyle(line).strokeWidth) };
-    });
-    let frame = 0, previousTime = 0;
-    let x = 0, y = 0, lastX = 0, lastY = 0, pullX = 0, pullY = 0;
-    let tracking = false;
-    let paper = '', ink = '';
-
-    function reset() {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      tracking = false;
-      pullX = pullY = 0;
-      canvas.hidden = true;
-    }
-
-    function paint(time: number) {
-      frame = 0;
-      const decay = Math.exp(-Math.max(0, time - previousTime) / 60);
-      previousTime = time;
-      pullX = limit(pullX * decay + x - lastX);
-      pullY = limit(pullY * decay + y - lastY);
-      lastX = x;
-      lastY = y;
-      if (Math.abs(pullX) + Math.abs(pullY) < .35) {
-        canvas.hidden = true;
-        return;
-      }
-
-      const bounds = svg.getBoundingClientRect();
-      const sx = bounds.width / 1024, sy = bounds.height / 640;
-      if (!sx || !sy) return reset();
-      const left = Math.round(x - size / 2), top = Math.round(y - size / 2);
-      const parent = art.getBoundingClientRect();
-      canvas.style.transform = `translate(${left - parent.left}px, ${top - parent.top}px)`;
-      const scale = canvas.width / size;
-      ctx!.setTransform(scale, 0, 0, scale, 0, 0);
-      ctx!.fillStyle = paper;
-      ctx!.fillRect(0, 0, size, size);
-      ctx!.strokeStyle = ink;
-      ctx!.lineJoin = 'round';
-      // Only rasterize the slice under the pointer. The original SVG stays at rest.
-      const start = (left - bounds.left) / sx, end = start + size / sx;
-      for (const { points, width } of rows) {
-        let lo = 0, hi = points.length - 1;
-        while (lo < hi) {
-          const mid = (lo + hi) >>> 1;
-          if (points[mid].x < start) lo = mid + 1;
-          else hi = mid;
-        }
-        const first = Math.max(0, lo - 1);
-        const crest = new Path2D();
-        let firstX = 0, finalX = 0;
-        for (let i = first; i < points.length; i++) {
-          const p = points[i];
-          const px = bounds.left + p.x * sx, py = bounds.top + p.y * sy;
-          const ox = (px - x) / radius, oy = (py - y) / radius;
-          const weight = Math.max(0, 1 - ox * ox - oy * oy) ** 2;
-          finalX = px - left + pullX * weight;
-          const warpedY = py - top + (pullY - Math.abs(pullX) * .65) * weight;
-          if (i === first) {
-            firstX = finalX;
-            crest.moveTo(finalX, warpedY);
-          } else crest.lineTo(finalX, warpedY);
-          if (p.x > end) break;
-        }
-        // Cover older ranges before stroking the visible crest.
-        const face = new Path2D(crest);
-        // Fill implicitly closes an open subpath. Close below the viewport slice.
-        face.lineTo(finalX, Math.max(size, bounds.bottom - top) + 2);
-        face.lineTo(firstX, Math.max(size, bounds.bottom - top) + 2);
-        ctx!.fill(face);
-        ctx!.lineWidth = width;
-        ctx!.stroke(crest);
-      }
-      canvas.hidden = false;
-      frame = requestAnimationFrame(paint);
-    }
-
-    document.addEventListener('pointermove', event => {
-      if (!motion.matches || event.pointerType === 'touch' || event.target instanceof Element && event.target.closest('header')) {
-        reset();
-        return;
-      }
-      x = event.clientX;
-      y = event.clientY;
-      if (!tracking || canvas.hidden) {
-        const style = getComputedStyle(svg);
-        paper = style.fill;
-        ink = style.stroke;
-      }
-      if (!tracking) {
-        lastX = x - event.movementX;
-        lastY = y - event.movementY;
-        previousTime = performance.now();
-        const pixels = Math.round(size * Math.min(devicePixelRatio, 2));
-        canvas.width = canvas.height = pixels;
-        canvas.style.width = canvas.style.height = size + 'px';
-        tracking = true;
-      }
-      if (!frame) frame = requestAnimationFrame(paint);
-    }, { passive: true });
-    document.documentElement.addEventListener('pointerleave', reset);
-    window.addEventListener('pointercancel', reset);
-    window.addEventListener('blur', reset);
-    motion.addEventListener('change', reset);
-  }
+  import { enableTerrainMotion } from '../lib/terrainMotion';
+  const art = document.querySelector<HTMLElement>('.map-art');
+  if (art) enableTerrainMotion(art);
 </script>
