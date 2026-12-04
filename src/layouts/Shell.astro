@@ -1,5 +1,7 @@
 ---
 import { sitePath } from '../lib/sitePath';
+import Terrain from '../components/Terrain.astro';
+import { ClientRouter } from 'astro:transitions';
 import displayFont from '@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2?url';
 import '../styles/site.css';
 const { title, description, current } = Astro.props;
@@ -15,10 +17,10 @@ const nav = [['Home','/'], ['About','/about/'], ['Resume','/resume/']];
       document.documentElement.dataset.theme = 'dark';
     }
   } catch { /* Storage may be unavailable in private browsing. */ }
-</script><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>{title}</title><meta name="description" content={description}/><link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)}/><link rel="icon" href={sitePath("/orange-dot.svg")}/></head>
+</script><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>{title}</title><meta name="description" content={description}/><link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)}/><link rel="icon" href={sitePath("/orange-dot.svg")}/><ClientRouter fallback="none" /></head>
 <body><a class="skip" href="#main">Skip to content</a><header><nav aria-label="Primary">{nav.map(([label,url])=><a href={sitePath(url)} aria-current={current===label?'page':undefined}>{label}</a>)}
 </nav>
-  <details class="theme-picker" hidden>
+  <details class="theme-picker">
     <summary><span aria-hidden="true">☼</span> Theme <span class="chevron chevron-down" aria-hidden="true"></span></summary>
     <div class="theme-options" role="group" aria-label="Color theme">
       <button type="button" value="light"><span aria-hidden="true">☼</span> Light</button>
@@ -26,22 +28,30 @@ const nav = [['Home','/'], ['About','/about/'], ['Resume','/resume/']];
     </div>
   </details>
 </header>
-<main id="main"><slot/></main><script>
+<div class="page-content">
+  <main id="main"><slot/></main>
+  {current !== 'Home' && <Terrain footer />}
+</div>
+<script>
+document.addEventListener('astro:before-swap', ({ newDocument }) => {
+  newDocument.documentElement.dataset.theme = document.documentElement.dataset.theme ?? 'light';
+});
+
+document.addEventListener('astro:page-load', () => {
   const picker = document.querySelector<HTMLDetailsElement>('.theme-picker');
   const trigger = picker?.querySelector('summary');
   if (picker && trigger) {
     const root = document.documentElement;
-    const options = picker.querySelectorAll<HTMLButtonElement>('button');
+    const options = picker.querySelectorAll('button');
 
-    function updateSelection(theme: string) {
+    const updateSelection = (theme: string) => {
       for (const option of options) {
         option.setAttribute('aria-pressed', String(option.value === theme));
       }
-      trigger!.title = `Current theme: ${theme === 'dark' ? 'Dark' : 'Light'}`;
-    }
+      trigger.title = `Current theme: ${theme === 'dark' ? 'Dark' : 'Light'}`;
+    };
 
     updateSelection(root.dataset.theme ?? 'light');
-    picker.hidden = false;
 
     for (const option of options) {
       option.addEventListener('click', () => {
@@ -63,8 +73,10 @@ const nav = [['Home','/'], ['About','/about/'], ['Resume','/resume/']];
     picker.addEventListener('focusout', event => {
       if (event.relatedTarget instanceof Node && !picker.contains(event.relatedTarget)) picker.open = false;
     });
-    document.addEventListener('click', event => {
-      if (!picker.contains(event.target as Node)) picker.open = false;
-    });
   }
+});
+document.addEventListener('click', event => {
+  const picker = document.querySelector<HTMLDetailsElement>('.theme-picker[open]');
+  if (picker && event.target instanceof Node && !picker.contains(event.target)) picker.open = false;
+});
 </script></body></html>

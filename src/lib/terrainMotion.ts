@@ -99,12 +99,14 @@ const fragment = `
   varying vec2 uv;
   uniform sampler2D artwork, field;
   uniform vec2 halfTexel, inverseViewport;
+  uniform vec3 paper, ink;
   uniform float strength;
   void main() {
     vec2 gridUV = mix(halfTexel, 1. - halfTexel, uv);
     vec2 shift = (texture2D(field, gridUV).ra * 255. - 128.) * strength;
     float coverage = min(1., 2. * max(abs(shift.x), abs(shift.y)));
-    gl_FragColor = texture2D(artwork, uv - shift * inverseViewport) * coverage;
+    float contour = texture2D(artwork, uv - shift * inverseViewport).r;
+    gl_FragColor = vec4(mix(paper, ink, contour), 1.) * coverage;
   }
 `;
 
@@ -138,6 +140,13 @@ function createRenderer(gl: WebGLRenderingContext, canvas: HTMLCanvasElement, sv
   const halfTexel = gl.getUniformLocation(program, 'halfTexel');
   const inverseViewport = gl.getUniformLocation(program, 'inverseViewport');
   const strengthLocation = gl.getUniformLocation(program, 'strength');
+  const paperLocation = gl.getUniformLocation(program, 'paper');
+  const inkLocation = gl.getUniformLocation(program, 'ink');
+  const palette = document.createElement('canvas');
+  palette.width = 2;
+  palette.height = 1;
+  const paletteContext = palette.getContext('2d', { willReadFrequently: true });
+  if (!paletteContext) return;
   const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
   const paths = Array.from(svg.querySelectorAll('polyline'), line => ({
     shape: new Path2D('M' + line.getAttribute('points')),
@@ -145,6 +154,16 @@ function createRenderer(gl: WebGLRenderingContext, canvas: HTMLCanvasElement, sv
   }));
 
   return {
+    updatePalette() {
+      const style = getComputedStyle(svg);
+      paletteContext.fillStyle = style.fill;
+      paletteContext.fillRect(0, 0, 1, 1);
+      paletteContext.fillStyle = style.stroke;
+      paletteContext.fillRect(1, 0, 1, 1);
+      const color = paletteContext.getImageData(0, 0, 2, 1).data;
+      gl.uniform3f(paperLocation, color[0] / 255, color[1] / 255, color[2] / 255);
+      gl.uniform3f(inkLocation, color[4] / 255, color[5] / 255, color[6] / 255);
+    },
     cache(bounds: DOMRect, field: DisplacementField) {
       const ridge = svg.getBoundingClientRect();
       const maxScale = Math.min(2, limit / Math.max(bounds.width, bounds.height),
@@ -160,10 +179,10 @@ function createRenderer(gl: WebGLRenderingContext, canvas: HTMLCanvasElement, sv
       const ctx = image.getContext('2d', { alpha: false });
       if (!ctx) return false;
       ctx.scale(image.width / bounds.width, image.height / bounds.height);
-      const style = getComputedStyle(svg);
-      ctx.fillStyle = style.fill;
+      // Cache contour coverage independently of the current theme.
+      ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, bounds.width, bounds.height);
-      ctx.strokeStyle = style.stroke;
+      ctx.strokeStyle = '#fff';
       ctx.lineJoin = 'round';
       const view = svg.viewBox.baseVal;
       const transform = new DOMMatrix().translate(ridge.left - bounds.left, ridge.top - bounds.top)
@@ -294,11 +313,7 @@ export function enableTerrainMotion(art: HTMLElement) {
     schedulePaint();
   }
 
-  let cacheFrame = 0;
-
   function cacheArtwork() {
-    cancelAnimationFrame(cacheFrame);
-    cacheFrame = 0;
     pointerId = undefined;
     clearTrail();
     field = undefined;
@@ -314,40 +329,47 @@ export function enableTerrainMotion(art: HTMLElement) {
     if (!bounds.width || !bounds.height) return;
     const next = new DisplacementField(bounds.width, bounds.height);
     if (renderer.cache(bounds, next)) {
+      renderer.updatePalette();
       field = next;
       canvas.hidden = false;
     }
   }
 
+  const controller = new AbortController();
+  const { signal } = controller;
   document.addEventListener('pointermove', event => {
     if (!field || event.pointerType === 'touch') return;
     const samples = event.getCoalescedEvents?.();
     if (samples?.length) {
       for (const sample of samples) point(sample);
     } else point(event);
-  }, { passive: true });
-  document.documentElement.addEventListener('pointerleave', leave);
-  window.addEventListener('pointercancel', leave);
+  }, { passive: true, signal });
+  document.documentElement.addEventListener('pointerleave', leave, { signal });
+  window.addEventListener('pointercancel', leave, { signal });
   function stop() { pointerId = undefined; clearTrail(); }
-  window.addEventListener('blur', stop);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  new ResizeObserver(cacheArtwork).observe(art);
-  new MutationObserver(() => {
+  window.addEventListener('blur', stop, { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, { signal });
+  const resizeObserver = new ResizeObserver(cacheArtwork);
+  resizeObserver.observe(art);
+  const themeObserver = new MutationObserver(() => {
     stop();
-    field = undefined;
-    canvas.hidden = true;
-    cancelAnimationFrame(cacheFrame);
-    // Paint the newly themed SVG before rasterizing and uploading its texture.
-    cacheFrame = requestAnimationFrame(() => {
-      cacheFrame = requestAnimationFrame(cacheArtwork);
-    });
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  motion.addEventListener('change', cacheArtwork);
+    if (field) renderer?.updatePalette();
+  });
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  motion.addEventListener('change', cacheArtwork, { signal });
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     renderer = field = undefined;
     stop();
     canvas.hidden = true;
-  });
-  canvas.addEventListener('webglcontextrestored', cacheArtwork);
+  }, { signal });
+  canvas.addEventListener('webglcontextrestored', cacheArtwork, { signal });
+
+  return () => {
+    controller.abort();
+    resizeObserver.disconnect();
+    themeObserver.disconnect();
+    stop();
+    renderer = field = undefined;
+  };
 }

@@ -1,4 +1,5 @@
 ---
+const { footer = false } = Astro.props;
 // Skyline landmarks traced in the coordinate system of the supplied photograph.
 const skyline = [
   [0,634],[45,632],[73,645],[89,633],[124,626],[148,606],[163,610],[193,595],
@@ -83,25 +84,40 @@ const ranges = [
   ])
 ];
 ---
-<div class="map-art" aria-hidden="true">
-  <svg viewBox="0 0 1024 640" preserveAspectRatio="none" fill="var(--paper)" stroke-linejoin="round">
+<div class:list={['map-art', { 'map-art-footer': footer }]} aria-hidden="true">
+  <svg viewBox={footer ? '0 0 1024 220' : '0 0 1024 640'} preserveAspectRatio="none" fill="var(--paper)" stroke-linejoin="round">
     {ranges.map(range => <g>{range.map(points => <polyline points={points} vector-effect="non-scaling-stroke" />)}</g>)}
   </svg>
-  <canvas hidden></canvas>
+  {!footer && <canvas hidden></canvas>}
 </div>
 <style>
-  .map-art { position: fixed; inset: 88px 0 0; overflow: hidden; opacity: .6; pointer-events: none; }
+  .map-art { position: fixed; inset: 88px 0 0; overflow: hidden; opacity: .24; pointer-events: none; }
+  .map-art-footer { position: relative; inset: auto; height: clamp(9rem, 20vw, 16rem); margin-top: 3rem; opacity: .6; }
   svg { display: block; width: 100%; height: 100%; stroke: var(--terrain); stroke-width: .85; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   polyline:nth-child(5n + 1) { stroke-width: 1.2; }
   polyline:first-child { stroke-width: 1.65; }
   @media (max-width: 660px) {
-    .map-art { top: 72px; }
-    svg { width: max(100%, calc((100dvh - 72px) * 1.6)); position: relative; left: 62%; transform: translateX(-62%); }
+    .map-art:not(.map-art-footer) { top: 72px; }
+    .map-art:not(.map-art-footer) svg { width: max(100%, calc((100dvh - 72px) * 1.6)); position: relative; left: 62%; transform: translateX(-62%); }
   }
+  @media print { .map-art-footer { display: none; } }
 </style>
 <script>
   import { enableTerrainMotion } from '../lib/terrainMotion';
-  const art = document.querySelector<HTMLElement>('.map-art');
-  if (art) enableTerrainMotion(art);
+  let dispose: (() => void) | undefined;
+  let transitionFinished: Promise<void> | undefined;
+  document.addEventListener('astro:page-load', async () => {
+    const art = document.querySelector<HTMLElement>('.map-art:not(.map-art-footer)');
+    if (!art) return;
+    // The static SVG is already visible. Keep WebGL setup and texture upload
+    // out of the incoming page snapshot and its animation.
+    await transitionFinished;
+    if (art.isConnected) dispose = enableTerrainMotion(art);
+  });
+  document.addEventListener('astro:before-swap', ({ viewTransition }) => {
+    transitionFinished = viewTransition.finished.catch(() => {});
+    dispose?.();
+    dispose = undefined;
+  });
 </script>
